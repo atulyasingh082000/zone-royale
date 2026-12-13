@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ZONE ROYALE: Lead Your Squad</title>
+<meta name="claude:search" content="A battle royale style management game. You lead a squad through ten shrinking-storm rounds, choosing a directing style (command, coach, delegate) and whether to follow the playbook (compliance) or adapt (emergence). Looks like Fortnite or PUBG with a HUD. Move your squad leader across a map with WASD, with announcer voice and sound effects. Teaches directing and compliance versus emergence from Principles of Management.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#0b1220;--card:#141d33;--ink:#eaf0ff;--mut:#8fa0c4;--acc:#ffd23f;--grn:#3ddc84;--red:#ff4d5e;--blu:#4cc9ff;--line:#26335a}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef2fb;--card:#fff;--ink:#101a33;--mut:#566384;--acc:#c98a00;--grn:#12a150;--red:#d6293c;--blu:#0a7fb8;--line:#c9d3ec}}
+:root[data-theme="light"]{--bg:#eef2fb;--card:#fff;--ink:#101a33;--mut:#566384;--acc:#c98a00;--grn:#12a150;--red:#d6293c;--blu:#0a7fb8;--line:#c9d3ec}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,Arial,sans-serif;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{font-family:Impact,"Arial Black",sans-serif;letter-spacing:2px;font-size:2.2rem;margin:.2em 0;color:var(--acc)}
+h2{margin:.2em 0 .4em;font-size:1.15rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:1.25rem}.stat span{font-size:.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;transition:width .5s}
+.storm{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--mut)}
+.storm .bar{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,1fr)}}
+.opt{background:var(--bg);border:2px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;text-align:left;cursor:pointer;font:inherit}
+.opt b{display:block}.opt small{color:var(--mut)}
+.opt.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){.row2{grid-template-columns:1fr}}
+.btn{background:var(--acc);color:#101a33;border:0;border-radius:10px;padding:12px 18px;font:700 1rem inherit;font-family:inherit;cursor:pointer;width:100%;margin-top:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:var(--line);margin-right:4px}
+.good{color:var(--grn)}.bad{color:var(--red)}.hint{color:var(--blu)}
+.feed{font-size:.85rem;color:var(--mut);max-height:90px;overflow:auto}
+.big{font-family:Impact,"Arial Black",sans-serif;font-size:2rem;letter-spacing:2px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.88rem}
+@media (max-width:560px){.legend{grid-template-columns:1fr}}
+.top{display:flex;justify-content:space-between;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:8px}
+.pad button{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1.2rem;touch-action:none;cursor:pointer}
+</style></head>
+<body><main id="app"></main>
+<script>
+var STYLES={cmd:{n:"Command",d:"Tell them exactly what to do",i:"📣"},coach:{n:"Coach",d:"Guide, explain, and support",i:"🤝"},del:{n:"Delegate",d:"Trust them to decide",i:"🎯"}};
+var APPR={comp:{n:"Follow the Playbook",d:"Compliance: stick to the plan and rules",i:"📋"},emer:{n:"Adapt on the Fly",d:"Emergence: let new tactics surface",i:"⚡"}};
+var MAT={low:"Rookie squad (low readiness)",mid:"Trained squad (medium readiness)",high:"Veteran squad (high readiness)"};
+var BEST={low:"cmd",mid:"coach",high:"del"};
+var S=[
+{t:"Hot Drop on Pochinki",x:"Your plan is set: land at the marked house, loot, and rotate. The enemy is far away. Your squad just finished their first match ever.",k:"stable",m:"low",h:"Calm and predictable. New players need clear instructions."},
+{t:"Loot Run, Known Route",x:"Every squad member knows the loot route from practice. No threats are visible.",k:"stable",m:"mid",h:"The routine works here. Your squad knows the basics but still benefits from guidance."},
+{t:"Surprise Airdrop!",x:"A golden crate drops where your map shows nothing. Three enemy squads rush in. There is no plan for this.",k:"chaos",m:"mid",h:"No playbook covers this. Ideas must come from the people on the ground."},
+{t:"The Storm Jumps",x:"The safe zone moves the opposite way from every forecast. The old rotation path is now a death trap.",k:"chaos",m:"high",h:"Experts can read the field better than any plan written yesterday."},
+{t:"Sniper With a Pattern",x:"An enemy sniper fires on a fixed 10 second cycle. Your standard counter-drill works. One rookie is panicking.",k:"stable",m:"low",h:"A known threat has a known answer. A panicking rookie needs direction, not debate."},
+{t:"The Wild Idea",x:"Your veteran sniper suggests an off-script flank nobody has tried. The handbook says hold position.",k:"chaos",m:"high",h:"Strong, skilled people are offering a new tactic. Will you let it emerge?"},
+{t:"Bridge Chokepoint",x:"The bridge is the only crossing, as always. The squad has crossed it many times and the rules cover it.",k:"stable",m:"mid",h:"Familiar terrain with a proven procedure."},
+{t:"Patch Day Chaos",x:"A game update collapsed half the bridges. Nobody has seen this map. Two rookies have just joined your squad.",k:"chaos",m:"low",h:"A tricky mix: the situation is new, but your people are inexperienced."},
+{t:"Mid-Game Rotation",x:"Part of the route is mapped, part of it is fog. Your trained squad can handle either.",k:"mixed",m:"mid",h:"Mixed conditions. Either approach has value, but notice which fits better."},
+{t:"FINAL CIRCLE",x:"Two squads left. The circle is tiny, nothing is predictable, and your veterans have seen it all.",k:"chaos",m:"high",h:"Maximum uncertainty and maximum skill."}
+];
+var ALIVE=[24,18,13,9,6,4,3,2,2,1];
+var st,pick;
+function init(){st={r:0,hp:100,mor:60,loot:0,sh:2,rev:1,log:[],ok:0,gen:true,alive:24,res:null,over:false,hist:[]};pick={s:null,a:null};intro();}
+function $(h){document.getElementById("app").innerHTML=h}
+function intro(){$('<div class="card"><h1>ZONE ROYALE</h1><p class="mut">24 squads drop. 1 survives. You are the <b>Squad Leader</b>. Your job is not to shoot. It is to <b>manage</b>.</p></div>'+
+'<div class="card"><h2>🧠 The two big ideas</h2><div class="legend"><div><b>① Directing</b><br>The management function of guiding, motivating, and leading people. The right style depends on how ready your people are: <span class="tag">Rookies → Command</span><span class="tag">Trained → Coach</span><span class="tag">Veterans → Delegate</span></div>'+
+'<div><b>② Compliance vs Emergence</b><br><b>Compliance</b> = follow the plan and the rules (great when things are stable). <b>Emergence</b> = let new ideas arise from the people closest to the action (great when things are chaotic).</div></div></div>'+
+'<div class="card"><h2>🎮 How to play</h2><p>Each round, <b>run across the map with WASD</b> (or arrow keys, or the on-screen pad) to the glowing ⚠️ marker. Grab 📦 crates, dodge 🤖 bots, and stay inside the safe circle. An announcer 🔊 reads each situation aloud. Then you see a situation. Pick <b>one Directing style</b> and <b>one Approach</b>. Match them to the situation to earn loot, heal up, and outlast other squads. Survive 10 rounds to get a <b>Winner Winner Chicken Dinner</b>.</p>'+
+'<label><input type="checkbox" id="g" checked> 🎁 <b>Generous Mode</b>: extra shields, a free revive, hints, and lighter damage</label>'+
+'<button class="btn" onclick="start()">🪂 DROP IN</button></div>');}
+function start(){var g=document.getElementById("g");st.gen=g?g.checked:true;if(!st.gen){st.sh=0;st.rev=0;}round();}
+function hud(){var s=st;var storm=Math.round((s.r/10)*100);
+return '<div class="top"><div class="big">ZONE ROYALE</div><span><button id="mu" class="tag" onclick="tm()" style="border:0;color:inherit;cursor:pointer">'+(MUTE?"🔇":"🔊")+'</button><span class="tag">Round '+(s.r+1)+'/10</span></span></div>'+
+'<div class="hud"><div class="stat"><span>❤️ Squad HP</span><b>'+s.hp+'</b><div class="bar"><i style="width:'+Math.max(0,s.hp)+'%;background:'+(s.hp>50?"var(--grn)":s.hp>25?"var(--acc)":"var(--red)")+'"></i></div></div>'+
+'<div class="stat"><span>🔥 Morale</span><b>'+s.mor+'</b><div class="bar"><i style="width:'+s.mor+'%;background:var(--blu)"></i></div></div>'+
+'<div class="stat"><span>🎒 Loot</span><b>'+s.loot+'</b></div>'+
+'<div class="stat"><span>👥 Squads left</span><b>'+s.alive+'</b></div></div>'+
+'<div class="card storm">🌪️ Storm <div class="bar"><i style="width:'+storm+'%;background:var(--red)"></i></div> <span>🛡️ '+s.sh+' · ♻️ '+s.rev+'</span></div>';}
+var MUTE=false,keys={},RAF=0,AC;
+function say(t){if(MUTE)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,"").replace(/[^\w\s.,!?:'’-]/g,""));u.rate=1.05;u.pitch=.85;speechSynthesis.speak(u)}catch(e){}}
+function beep(f,d){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function tm(){MUTE=!MUTE;if(MUTE){try{speechSynthesis.cancel()}catch(e){}}var b=document.getElementById("mu");if(b)b.textContent=MUTE?"🔇":"🔊";}
+var KM={arrowup:"w",arrowleft:"a",arrowdown:"s",arrowright:"d"};
+addEventListener("keydown",function(e){var k=KM[e.key.toLowerCase()]||e.key.toLowerCase();if("wasd".indexOf(k)>-1&&k.length===1){keys[k]=1;if(document.getElementById("cv"))e.preventDefault();}});
+addEventListener("keyup",function(e){var k=KM[e.key.toLowerCase()]||e.key.toLowerCase();delete keys[k];});
+function round(){cancelAnimationFrame(RAF);keys={};
+var c=S[st.r],cx=360,cy=200,R=420-st.r*28,a=Math.random()*2-1,mk={x:cx+Math.cos(a)*R*.6,y:cy+Math.sin(a)*R*.6},p={x:cx-R*.6,y:cy},cd=0,warn=0,trees=[],crates=[],bots=[],i;
+for(i=0;i<16;i++)trees.push([30+Math.random()*660,30+Math.random()*340]);
+for(i=0;i<3;i++){var q=Math.random()*6.28,d=Math.random()*R*.6;crates.push({x:cx+Math.cos(q)*d,y:cy+Math.sin(q)*d})}
+for(i=0;i<3;i++)bots.push({x:cx+(Math.random()-.5)*R,y:cy+(Math.random()-.5)*R*.8,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120});
+$(hud()+'<div class="card"><b>🗺️ Round '+(st.r+1)+': reach the glowing ⚠️ marker</b><br><small class="mut">WASD / arrow keys or the pad. Grab 📦 for loot. Stay inside the blue circle.</small><canvas id="cv" width="720" height="400" style="width:100%;border-radius:10px;margin-top:8px;display:block"></canvas>'+
+'<div class="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div></div>');
+document.querySelectorAll(".pad button").forEach(function(b){var k=b.dataset.k;b.onpointerdown=function(e){e.preventDefault();keys[k]=1};["onpointerup","onpointerleave","onpointercancel"].forEach(function(n){b[n]=function(){delete keys[k]}})});
+say("Round "+(st.r+1)+". "+c.t+". Move to the marker!");
+var cv=document.getElementById("cv"),g=cv.getContext("2d"),last=performance.now();
+function f(now){if(document.getElementById("cv")!==cv)return;var dt=Math.min(.05,(now-last)/1000);last=now;
+var dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);
+if(dx||dy){var l=Math.hypot(dx,dy);p.x+=dx/l*210*dt;p.y+=dy/l*210*dt}
+p.x=Math.max(14,Math.min(706,p.x));p.y=Math.max(14,Math.min(386,p.y));
+R=Math.max(120,R-3*dt);cd-=dt;warn-=dt;
+var out=Math.hypot(p.x-cx,p.y-cy)>R;
+if(out){st.hp=Math.max(1,st.hp-(st.gen?1:3)*dt);if(warn<=0){say("Get inside the safe zone!");beep(200,.2);warn=7}}
+crates=crates.filter(function(c){if(Math.hypot(p.x-c.x,p.y-c.y)<24){st.loot+=10;beep(880,.1);return false}return true});
+bots.forEach(function(b){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<20||b.x>700)b.vx*=-1;if(b.y<20||b.y>380)b.vy*=-1;if(Math.random()<.01){b.vx=(Math.random()-.5)*140;b.vy=(Math.random()-.5)*140}
+if(cd<=0&&Math.hypot(p.x-b.x,p.y-b.y)<24){st.hp=Math.max(1,st.hp-(st.gen?2:5));cd=1;beep(150,.15);b.vx*=-1;b.vy*=-1}});
+g.fillStyle="#12261b";g.fillRect(0,0,720,400);g.strokeStyle="rgba(255,255,255,.05)";g.lineWidth=1;
+for(var i=0;i<720;i+=40){g.beginPath();g.moveTo(i,0);g.lineTo(i,400);g.stroke()}for(i=0;i<400;i+=40){g.beginPath();g.moveTo(0,i);g.lineTo(720,i);g.stroke()}
+g.font="22px serif";g.textAlign="center";g.textBaseline="middle";
+trees.forEach(function(t){g.fillText("🌲",t[0],t[1])});crates.forEach(function(c){g.fillText("📦",c.x,c.y)});
+var pu=1+.15*Math.sin(now/200);g.beginPath();g.arc(mk.x,mk.y,24*pu,0,7);g.strokeStyle="#ffd23f";g.lineWidth=3;g.stroke();g.fillText("⚠️",mk.x,mk.y);
+bots.forEach(function(b){g.fillText("🤖",b.x,b.y)});g.font="28px serif";g.fillText("🪂",p.x,p.y);
+g.beginPath();g.rect(0,0,720,400);g.moveTo(cx+R,cy);g.arc(cx,cy,R,0,7);g.fillStyle="rgba(190,40,80,.38)";g.fill("evenodd");
+g.beginPath();g.arc(cx,cy,R,0,7);g.strokeStyle="#4cc9ff";g.lineWidth=2;g.stroke();
+g.fillStyle="#fff";g.font="bold 15px sans-serif";g.textAlign="left";g.fillText("❤️ "+Math.round(st.hp)+"   🎒 "+st.loot+(out?"   ⚠ STORM! Get inside the circle":""),10,18);
+if(Math.hypot(p.x-mk.x,p.y-mk.y)<30){beep(660,.12);setTimeout(function(){beep(990,.15)},130);st.hp=Math.max(1,Math.round(st.hp));keys={};brief();return}
+RAF=requestAnimationFrame(f)}
+RAF=requestAnimationFrame(f)}
+function brief(){var c=S[st.r];pick={s:null,a:null};say(c.t+". "+c.x);
+var o1=Object.keys(STYLES).map(function(k){return '<button class="opt" id="s_'+k+'" onclick="ch(\'s\',\''+k+'\')"><b>'+STYLES[k].i+' '+STYLES[k].n+'</b><small>'+STYLES[k].d+'</small></button>'}).join("");
+var o2=Object.keys(APPR).map(function(k){return '<button class="opt" id="a_'+k+'" onclick="ch(\'a\',\''+k+'\')"><b>'+APPR[k].i+' '+APPR[k].n+'</b><small>'+APPR[k].d+'</small></button>'}).join("");
+$(hud()+'<div class="card"><span class="tag">'+(c.k==="stable"?"🟢 Stable":c.k==="chaos"?"🔴 Chaotic":"🟡 Mixed")+'</span><span class="tag">'+MAT[c.m]+'</span><h2>'+c.t+'</h2><p>'+c.x+'</p>'+(st.gen?'<p class="hint">💡 Hint: '+c.h+'</p>':'')+'</div>'+
+'<div class="card"><h2>1️⃣ Directing: how do you lead them?</h2><div class="grid">'+o1+'</div></div>'+
+'<div class="card"><h2>2️⃣ Approach: plan or adapt?</h2><div class="row2">'+o2+'</div><button class="btn" id="go" disabled onclick="resolve()">⚔️ LOCK IN & ENTER THE ZONE</button></div>');}
+function ch(t,k){beep(520,.08);pick[t]=k;Object.keys(t==="s"?STYLES:APPR).forEach(function(x){document.getElementById(t+"_"+x).classList.toggle("sel",x===k)});document.getElementById("go").disabled=!(pick.s&&pick.a);}
+function resolve(){var c=S[st.r],sf,af,why=[];
+var best=BEST[c.m];
+if(pick.s===best)sf=2;else if(pick.s==="coach"||best==="coach")sf=1;else sf=0;
+if(c.k==="mixed")af=1;else if(c.k==="stable")af=pick.a==="comp"?2:0;else af=pick.a==="emer"?2:0;
+if(st.gen){if(sf===0)sf=0.5;if(af===0)af=0.5;}
+var sc=sf+af;
+why.push(sf>=2?"✅ <b>Directing fit:</b> "+STYLES[best].n+" suits a "+MAT[c.m].toLowerCase()+". Your squad got the right amount of guidance."
+:sf>=1?"🟡 <b>Directing partly fit:</b> Coaching is a safe middle path, but "+STYLES[best].n+" fits this squad best."
+:"❌ <b>Directing mismatch:</b> A "+MAT[c.m].toLowerCase()+" needed <b>"+STYLES[best].n+"</b>. "+(best==="cmd"?"Rookies freeze without clear orders.":"Veterans feel micromanaged when you command them."));
+why.push(c.k==="mixed"?"🟡 <b>Mixed situation:</b> both plan and adaptation have a role.":af>=2?(c.k==="stable"?"✅ <b>Compliance worked:</b> a stable situation rewards proven procedure.":"✅ <b>Emergence worked:</b> in chaos, new tactics from people on the ground beat the old plan."):(c.k==="stable"?"❌ <b>Over-adapting:</b> in a stable situation, improvising wastes time and creates errors.":"❌ <b>Rigid compliance:</b> in chaos, sticking to the old plan walks the squad into the storm."));
+var dmg=0,loot=0,mor=0,fb;
+if(sc>=3.5){loot=40;mor=12;dmg=-10;fb="🏆 BOOYAH! Perfect read."}
+else if(sc>=2.5){loot=25;mor=6;dmg=0;fb="👍 Strong call."}
+else if(sc>=1.5){loot=10;mor=-2;dmg=18;fb="😬 Messy but alive."}
+else{loot=0;mor=-10;dmg=32;fb="💥 Ouch. The storm bites."}
+if(st.gen&&dmg>0)dmg=Math.round(dmg/2);
+if(st.mor>=75&&dmg>0)dmg=Math.round(dmg*.8);
+if(st.mor<35&&pick.s==="coach")mor+=6;
+var shield="";
+if(dmg>0&&st.sh>0){st.sh--;dmg=Math.round(dmg/2);shield=" 🛡️ A shield absorbed half the damage.";}
+st.hp=Math.min(100,st.hp-dmg);st.loot+=loot;st.mor=Math.max(0,Math.min(100,st.mor+mor));
+var rv="";
+if(st.hp<=0){if(st.rev>0){st.rev--;st.hp=40;rv=" ♻️ Revive used! Squad back at 40 HP.";}else{st.over=true;}}
+if(sc>=3.5&&st.gen&&st.sh<3)st.sh++;
+st.alive=st.over?Math.max(2,ALIVE[st.r]):ALIVE[st.r];
+if(sc>=3)st.ok++;
+st.res={fb:fb,why:why,dmg:dmg,loot:loot,mor:mor,shield:shield,rv:rv,sc:sc,c:c};
+st.hist.push({t:c.t,sc:sc});
+show();}
+function show(){var r=st.res;say(r.fb+" "+r.why[0]);beep(r.sc>=2.5?880:180,.2);
+$(hud()+'<div class="card"><div class="big">'+r.fb+'</div><p>'+r.why.join("<br><br>")+'</p>'+
+'<p><span class="tag">❤️ '+(r.dmg>0?"-"+r.dmg:r.dmg<0?"+"+(-r.dmg):"0")+'</span><span class="tag">🎒 +'+r.loot+'</span><span class="tag">🔥 '+(r.mor>=0?"+":"")+r.mor+'</span></p><p>'+r.shield+r.rv+'</p></div>'+
+(st.over?'<button class="btn" onclick="end()">☠️ SQUAD ELIMINATED. SEE DEBRIEF</button>':st.r>=9?'<button class="btn" onclick="end()">🏁 FINAL DEBRIEF</button>':'<button class="btn" onclick="st.r++;round()">➡️ NEXT ROUND</button>'));}
+function end(){say(!st.over&&st.hp>0?"Winner winner chicken dinner! You are the champion.":"Squad eliminated. Review your debrief.");var won=!st.over&&st.hp>0,place=won?1:st.alive,avg=st.hist.reduce(function(a,b){return a+b.sc},0)/st.hist.length;
+var grade=avg>=3.3?"Strategic Mastermind":avg>=2.5?"Smart Squad Leader":avg>=1.7?"Learning Leader":"Rookie Manager";
+var rows=st.hist.map(function(h,i){return '<div>'+(h.sc>=3?"✅":h.sc>=2?"🟡":"❌")+' R'+(i+1)+': '+h.t+'</div>'}).join("");
+$('<div class="card"><h1>'+(won?"🍗 WINNER WINNER!":"☠️ ELIMINATED")+'</h1><div class="big">#'+place+' of 24</div><p>Leader rank: <b>'+grade+'</b> · Loot: <b>'+st.loot+'</b> · Good calls: <b>'+st.ok+'/'+st.hist.length+'</b></p></div>'+
+'<div class="card"><h2>📘 What you just practised</h2><p><b>Directing</b> means guiding and motivating people. Match your style to their readiness: <b>Command</b> for novices, <b>Coach</b> for developing people, <b>Delegate</b> for experts.</p>'+
+'<p><b>Compliance vs Emergence:</b> in stable work, follow the plan (compliance). In uncertain work, empower people to discover solutions (emergence). The best managers <b>switch</b> as conditions change.</p>'+
+'<p><b>At work:</b> a new hire on day one needs clear tasks and checklists. A senior engineer during a system outage needs freedom to improvise.</p></div>'+
+'<div class="card"><h2>📊 Your round log</h2><div class="feed" style="max-height:none">'+rows+'</div></div>'+
+'<button class="btn" onclick="init()">🔁 PLAY AGAIN</button>');}
+init();
+</script></body></html>
